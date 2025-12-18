@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pirotexnika Xavfsizligi</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            color: white;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 600px;
+            /* Portrait optimized */
+            background-color: #87CEEB;
+            /* Fallback sky blue */
+            overflow: hidden;
+        }
+
+        /* Layers */
+        #bg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('school_bg.png');
+            background-size: cover;
+            background-position: center;
+            z-index: 1;
+        }
+
+        #char-layer {
+            position: absolute;
+            bottom: 0px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            height: 95%;
+            /* Increased from 80% to make character bigger */
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            pointer-events: none;
+            /* Let clicks pass through if needed, but we handle click on container */
+        }
+
+        #char-img {
+            max-width: 150%;
+            /* Allow image to be wider than screen if needed to fill height */
+            height: 100%;
+            width: auto;
+            object-fit: contain;
+            transition: transform 0.1s;
+        }
+
+        /* Hit Effect Overlay */
+        #hit-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 0, 0, 0.3);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 5;
+            transition: opacity 0.1s;
+        }
+
+        /* UI Overlays */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #instruction {
+            margin-top: 50px;
+            text-align: center;
+            color: #ff0000;
+            font-size: 16px;
+            text-shadow: 2px 2px #fff;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 10px;
+            border-radius: 10px;
+            animation: pulse 1s infinite alternate;
+        }
+
+        #final-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s;
+        }
+
+        #final-screen.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .logo {
+            width: 150px;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 10px white);
+        }
+
+        .warning-text {
+            color: #ffff00;
+            font-size: 18px;
+            line-height: 1.5;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px #ff0000;
+            padding: 0 20px;
+        }
+
+        button {
+            background-color: #ff0000;
+            color: white;
+            border: 4px solid white;
+            padding: 15px 30px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            animation: pulse 1s infinite;
+        }
+
+        /* Floating Score/Damage Text */
+        .dmg-text {
+            position: absolute;
+            color: red;
+            font-family: sans-serif;
+            font-weight: 900;
+            font-size: 40px;
+            pointer-events: none;
+            animation: floatUp 0.6s forwards;
+            z-index: 100;
+            text-shadow: 2px 2px white;
+            -webkit-text-stroke: 1px black;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(-80px) scale(1.5) rotate(10deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            100% {
+                transform: scale(1.05);
+            }
+        }
+
+        .shake {
+            animation: shake 0.3s cubic-bezier(.36, .07, .19, .97) both;
+        }
+
+        @keyframes shake {
+
+            10%,
+            90% {
+                transform: translate3d(-2px, 0, 0);
+            }
+
+            20%,
+            80% {
+                transform: translate3d(4px, 0, 0);
+            }
+
+            30%,
+            50%,
+            70% {
+                transform: translate3d(-8px, 0, 0);
+            }
+
+            40%,
+            60% {
+                transform: translate3d(8px, 0, 0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-container">
+        <div id="bg-layer"></div>
+        <div id="char-layer">
+            <img id="char-img" src="new_pyro_to_edit copy.png" alt="Kid">
+        </div>
+        <div id="hit-overlay"></div>
+
+        <div id="ui-layer">
+            <div id="instruction">PIROTEXNIKANI YO'Q QILISh UCHUN EKRANGA BOSING!</div>
+        </div>
+
+        <div id="final-screen">
+            <img src="logo_new.png" alt="Fargona IIB" class="logo">
+            <div class="warning-text">
+                BOLALARGA PIROTEXNIKA BERMANG<br><br>
+                BU ULARNING HAYOTI UCHUN XAVFLI!
+            </div>
+            <button onclick="resetGame()">QAYTA O'YNASH</button>
+        </div>
+
+        <!-- Audio Assets -->
+        <audio id="bg-music" src="new_bg_music.mp3" loop></audio>
+        <audio id="hit-sfx" src="tap_sound.mp3"></audio>
+    </div>
+
+    <script>
+        // Init Telegram WebApp
+        if (window.Telegram && window.Telegram.WebApp) {
+            window.Telegram.WebApp.ready();
+            window.Telegram.WebApp.expand();
+        }
+
+        const charImg = document.getElementById('char-img');
+        const hitOverlay = document.getElementById('hit-overlay');
+        const finalScreen = document.getElementById('final-screen');
+        const instruction = document.getElementById('instruction');
+        const gameContainer = document.getElementById('game-container');
+        const bgMusic = document.getElementById('bg-music');
+        const hitSfx = document.getElementById('hit-sfx');
+
+        // Game Config
+        let pyroHealth = 10;
+        const maxPyroHealth = 10;
+        let isGameActive = true;
+
+        function spawnDamageText(x, y) {
+            const el = document.createElement('div');
+            el.className = 'dmg-text';
+            el.innerText = "BUM!";
+            // Random rotation for fun
+            let rot = (Math.random() - 0.5) * 40;
+            el.style.transform = `rotate(${rot}deg)`;
+
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            gameContainer.appendChild(el);
+            setTimeout(() => el.remove(), 600);
+        }
+
+        function handleTap(e) {
+            if (!isGameActive) return;
+
+            pyroHealth--;
+
+            // Audio Feedback
+            hitSfx.currentTime = 0;
+            hitSfx.play().catch(e => console.log("SFX play failed", e));
+
+            // Start Music if not playing (first interaction)
+            if (bgMusic.paused) {
+                bgMusic.volume = 0.3;
+                bgMusic.play().catch(e => console.log("Music play failed", e));
+            }
+
+            // Visual Feedback
+            // 1. Shake Kid
+            charImg.classList.remove('shake');
+            void charImg.offsetWidth; // trigger reflow
+            charImg.classList.add('shake');
+
+            // 2. Red Flash
+            hitOverlay.style.opacity = 0.6;
+            setTimeout(() => hitOverlay.style.opacity = 0, 80);
+
+            // 3. Floating Text
+            let cx, cy;
+            if (e.clientX) {
+                cx = e.clientX;
+                cy = e.clientY;
+            } else if (e.touches && e.touches[0]) {
+                cx = e.touches[0].clientX;
+                cy = e.touches[0].clientY;
+            } else {
+                cx = window.innerWidth / 2;
+                cy = window.innerHeight / 2;
+            }
+            // Offset a bit to not cover finger
+            spawnDamageText(cx, cy - 50);
+
+            if (pyroHealth <= 0) {
+                winGame();
+            }
+        }
+
+        function winGame() {
+            isGameActive = false;
+            // Change Character
+            charImg.src = 'new_happy_to_edit copy.png';
+            instruction.style.display = 'none';
+
+            // Stop Music
+            bgMusic.pause();
+            bgMusic.currentTime = 0;
+
+            // Show Final Screen after short delay
+            setTimeout(() => {
+                finalScreen.classList.add('visible');
+            }, 800);
+        }
+
+        function resetGame() {
+            pyroHealth = maxPyroHealth;
+            isGameActive = true;
+            charImg.src = 'new_pyro_to_edit copy.png';
+            finalScreen.classList.remove('visible');
+            instruction.style.display = 'block';
+
+            // Restart Music
+            bgMusic.play().catch(e => console.log("Music play failed", e));
+        }
+
+        // Event Listeners
+        gameContainer.addEventListener('pointerdown', handleTap);
+
+        // Prevent default touch actions like Zoom/Scroll
+        document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+        // Prevent double tap zoom
+        document.addEventListener('dblclick', function (event) {
+            event.preventDefault();
+        }, { passive: false });
+
+    </script>
+</body>
+
+</html>
